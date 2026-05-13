@@ -1,65 +1,104 @@
-import Image from "next/image";
+import Link from "next/link";
+import MovieGrid, { type MovieGridItem } from "./components/MovieGrid";
+import { getPopular } from "./lib/omdb";
 
-export default function Home() {
+/**
+ * Página principal — Server-Side Rendering (SSR).
+ *
+ * Justificación SSR:
+ * - Esta vista muestra un catálogo de películas populares que es el mismo
+ *   para todos los visitantes.
+ * - Al renderizarse en el servidor, el HTML llega ya con los datos, lo cual
+ *   mejora la primera pintura (FCP), el SEO y reduce el JavaScript enviado
+ *   al cliente.
+ * - La clave de OMDb permanece en el servidor cuando se hace el fetch del
+ *   listado inicial (no hay petición desde el navegador para esta lista).
+ * - La función se ejecuta en cada request gracias a `cache: "no-store"` en
+ *   el helper, así obtenemos datos frescos sin construir la página en build.
+ */
+export default async function HomePage() {
+  const popular = await getPopular();
+
+  const items: MovieGridItem[] = popular.map((m) => ({
+    imdbID: m.imdbID,
+    Title: m.Title,
+    Year: m.Year,
+    Type: m.Type,
+    Poster: m.Poster,
+    imdbRating: m.imdbRating,
+  }));
+
+  const featured = popular[0];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      {featured && (
+        <section className="relative mb-12 overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/40 p-6 sm:p-10">
+          <div
+            className="absolute inset-0 -z-10 opacity-20 blur-3xl"
+            style={{
+              backgroundImage:
+                featured.Poster && featured.Poster !== "N/A"
+                  ? `url(${featured.Poster})`
+                  : undefined,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          />
+          <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
+                Destacado · Renderizado en el servidor
+              </p>
+              <h1 className="mt-2 text-3xl font-bold leading-tight text-white sm:text-5xl">
+                {featured.Title}
+              </h1>
+              <p className="mt-2 text-sm text-zinc-400">
+                {[featured.Year, featured.Runtime, featured.Genre]
+                  .filter((v) => v && v !== "N/A")
+                  .join(" · ")}
+              </p>
+              {featured.Plot && featured.Plot !== "N/A" && (
+                <p className="mt-4 line-clamp-4 text-zinc-300">
+                  {featured.Plot}
+                </p>
+              )}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/search"
+                  className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-amber-300"
+                >
+                  Buscar películas y series →
+                </Link>
+                <a
+                  href={`https://www.imdb.com/title/${featured.imdbID}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-amber-400 hover:text-amber-400"
+                >
+                  Ver en IMDb ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section>
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-white">
+              Populares ahora mismo
+            </h2>
+            <p className="text-sm text-zinc-400">
+              Datos cargados en el servidor con la API OMDb. Haz clic para ver
+              detalles.
+            </p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <MovieGrid items={items} />
+      </section>
     </div>
   );
 }
