@@ -49,17 +49,6 @@ app/
     └── omdb.ts         # Cliente OMDb (search / byId / byTitle)
 ```
 
-## API Key
-
-La clave de OMDb se lee de `process.env.NEXT_PUBLIC_OMDB_API_KEY` y, si no
-existe, usa la clave de demostración (`f1def80d`) provista en el enunciado.
-
-Para usar tu propia key crea `.env.local`:
-
-```
-NEXT_PUBLIC_OMDB_API_KEY=tuClaveAqui
-```
-
 ## Scripts
 
 ```bash
